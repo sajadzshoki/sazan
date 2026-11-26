@@ -21,9 +21,9 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
-    networks:
-      - default
-      - main
+    # networks:
+    #   - default
+    #   - main
     restart: unless-stopped
 
   mongo:
@@ -49,7 +49,7 @@ volumes:
   node_modules:
     name: sazan_node_modules
 
-networks:
-  main:
-    external: true
-    name: main
+# networks:
+#   main:
+#     external: true
+#     name: main
