@@ -1,10 +1,10 @@
+
 services:
   app:
-    image: node:22
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: sazan-app
-    working_dir: /app
-    # command: sh -c "npm ci --include=dev && npm run build && node .output/server/index.mjs"
-    command: sh -c "npm install && npm run build && node .output/server/index.mjs"
     ports:
       - "3002:3000"
     environment:
@@ -13,18 +13,12 @@ services:
       PORT: "3000"
       NITRO_HOST: 0.0.0.0
       NITRO_PORT: "3000"
-    # env_file:
-    #   - .env
+      # سایر Environment Variables پروژه
     volumes:
-      - .:/app
-      - node_modules:/app/node_modules
       - uploads:/app/public/uploads
     depends_on:
       mongo:
         condition: service_healthy
-    # networks:
-    #   - default
-    #   - main
     restart: unless-stopped
 
   mongo:
@@ -38,8 +32,6 @@ services:
       timeout: 5s
       retries: 20
       start_period: 20s
-    networks:
-      - default
     restart: unless-stopped
 
 volumes:
@@ -47,10 +39,3 @@ volumes:
     name: sazan_mongo-data
   uploads:
     name: sazan_uploads
-  node_modules:
-    name: sazan_node_modules
-
-# networks:
-#   main:
-#     external: true
-#     name: main
