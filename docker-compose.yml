@@ -3,7 +3,8 @@ services:
     image: node:22
     container_name: sazan-app
     working_dir: /app
-    command: sh -c "npm ci --include=dev && npm run build && node .output/server/index.mjs"
+    # command: sh -c "npm ci --include=dev && npm run build && node .output/server/index.mjs"
+    command: sh -c "npm install && npm run build && node .output/server/index.mjs"
     ports:
       - "3002:3000"
     environment:
