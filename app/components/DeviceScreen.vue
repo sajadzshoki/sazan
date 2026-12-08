@@ -16,15 +16,17 @@ const props = withDefaults(defineProps<{
 
 const frameReady = ref(false);
 const frameFailed = ref(false);
+const imageFailed = ref(false);
 let frameTimer: ReturnType<typeof setTimeout> | undefined;
 
 const showLive = computed(() => Boolean(props.live && props.liveUrl) && !frameFailed.value);
-const showImage = computed(() => Boolean(props.src) && !frameReady.value);
+const showImage = computed(() => Boolean(props.src) && !frameReady.value && !imageFailed.value);
 const isDev = import.meta.dev;
 
 const resetFrame = () => {
   frameReady.value = false;
   frameFailed.value = false;
+  imageFailed.value = false;
   if (frameTimer) {
     clearTimeout(frameTimer);
     frameTimer = undefined;
@@ -35,6 +37,10 @@ const markFailed = () => {
   frameFailed.value = true;
   frameReady.value = false;
 };
+
+watch(() => props.src, () => {
+  imageFailed.value = false;
+});
 
 watch(() => [props.live, props.liveUrl] as const, () => {
   resetFrame();
@@ -85,6 +91,7 @@ onBeforeUnmount(() => {
       :loading="priority ? 'eager' : 'lazy'"
       :fetchpriority="priority ? 'high' : 'auto'"
       decoding="async"
+      @error="imageFailed = true"
     >
     <iframe
       v-if="showLive"

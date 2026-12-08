@@ -93,7 +93,7 @@ export const portfolioProjects = [
     id: 'proj_ham_sakhteman',
     slug: 'ham-sakhteman',
     title: text('Ham Sakhteman', 'هم‌ساختمان'),
-    media: shot('http://188.121.107.118:9000/projects-hub/covers/eeb89f83-5bf4-4e13-b648-ed7ca0255707.png'),
+    media: shot('/projects/covers/ham-sakhteman.png'),
     shortDescription: text(
       'A building management app that stays simple, secure, and modern.',
       'اپ مدیریت ساختمان؛ ساده، امن، و بدون شلوغی اضافه.'
@@ -107,7 +107,7 @@ export const portfolioProjects = [
     technologies: [],
     coverVisual: { tone: 'primary', composition: 'dashboard' },
     gallery: [],
-    projectUrl: 'http://188.121.107.118:3001/en',
+    projectUrl: 'https://ham-sakhteman.ir/en',
     year: '2026',
     featured: true,
     status: 'published',
@@ -135,7 +135,7 @@ export const portfolioProjects = [
     id: 'proj_sazan',
     slug: 'sazan',
     title: text('Sazan', 'سازان'),
-    media: shot('http://188.121.107.118:9000/projects-hub/covers/8cc5320a-bf90-4db8-9f0a-e92d77876778.png'),
+    media: shot('/projects/covers/sazan.png'),
     shortDescription: text(
       'A bilingual agency site with portfolio, project requests, and a protected admin panel.',
       'سایت دوزبانه استودیو؛ نمونه‌کار، درخواست پروژه، و پنل مدیریت محافظت‌شده.'
@@ -149,7 +149,7 @@ export const portfolioProjects = [
     technologies: ['Nuxt', 'Vue', 'TypeScript', 'UnoCSS', 'Nuxt UI', 'MongoDB'],
     coverVisual: { tone: 'accent', composition: 'editorial' },
     gallery: [],
-    projectUrl: 'http://188.121.107.118:3002',
+    projectUrl: 'https://sazantech.ir',
     year: '2026',
     featured: true,
     status: 'published',
@@ -611,3 +611,4 @@ export const getRelatedPortfolioProjects = (project: PortfolioProject, limit = 3
 
   return scoredProjects.slice(0, limit).map(({ project: relatedProject }) => relatedProject);
 };
+
