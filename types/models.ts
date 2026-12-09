@@ -78,6 +78,7 @@ export interface Project extends TimestampedEntity {
   services?: string[];
   technologies: string[];
   coverImage?: MediaAsset;
+  mobileImage?: MediaAsset;
   gallery?: MediaAsset[];
   videos?: MediaAsset[];
   videoUrl?: string;

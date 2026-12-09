@@ -21,6 +21,9 @@ type ProjectForm = {
   coverImageUrl: string;
   coverImageKey: string;
   coverAlt: { en: string; fa: string };
+  mobileImageUrl: string;
+  mobileImageKey: string;
+  mobileAlt: { en: string; fa: string };
   galleryRefs: string;
   videoUrl: string;
   demoUrl: string;
@@ -58,6 +61,7 @@ const selectedId = ref<string>('');
 const isSaving = ref(false);
 const isDeleting = ref(false);
 const isUploading = ref(false);
+const isUploadingMobile = ref(false);
 const successMessage = ref('');
 const errorMessage = ref('');
 
@@ -78,6 +82,9 @@ const createBlankForm = (): ProjectForm => ({
   coverImageUrl: '',
   coverImageKey: '',
   coverAlt: { en: '', fa: '' },
+  mobileImageUrl: '',
+  mobileImageKey: '',
+  mobileAlt: { en: '', fa: '' },
   galleryRefs: '',
   videoUrl: '',
   demoUrl: '',
@@ -125,6 +132,12 @@ const projectToForm = (project: Project): ProjectForm => ({
   coverImageUrl: project.coverImage?.url || '',
   coverImageKey: project.coverImage?.key || '',
   coverAlt: { en: project.coverImage?.alt?.en || project.title.en || '', fa: project.coverImage?.alt?.fa || project.title.fa || '' },
+  mobileImageUrl: project.mobileImage?.url || '',
+  mobileImageKey: project.mobileImage?.key || '',
+  mobileAlt: {
+    en: project.mobileImage?.alt?.en || project.coverImage?.alt?.en || project.title.en || '',
+    fa: project.mobileImage?.alt?.fa || project.coverImage?.alt?.fa || project.title.fa || ''
+  },
   galleryRefs: (project.gallery || []).map((asset) => asset.url || asset.key).join('\n'),
   videoUrl: project.videoUrl || project.videos?.[0]?.url || '',
   demoUrl: project.demoUrl || '',
@@ -166,6 +179,9 @@ const formToPayload = (source: ProjectForm) => ({
   coverImageUrl: source.coverImageUrl,
   coverImageKey: source.coverImageKey,
   coverAlt: source.coverAlt,
+  mobileImageUrl: source.mobileImageUrl,
+  mobileImageKey: source.mobileImageKey,
+  mobileAlt: source.mobileAlt,
   galleryRefs: splitLines(source.galleryRefs),
   videoUrl: source.videoUrl,
   demoUrl: source.demoUrl,
@@ -194,6 +210,7 @@ const getCategoryLabel = (categoryId?: string) => {
 const isEditing = computed(() => Boolean(selectedId.value));
 const previewUrl = computed(() => form.slug ? `/${locale.value}/projects/${form.slug}` : '');
 const coverPreview = computed(() => form.coverImageUrl || '');
+const mobilePreview = computed(() => form.mobileImageUrl || '');
 
 const scrollToForm = async () => {
   await nextTick();
@@ -285,6 +302,15 @@ const patchProject = async (project: Project, patch: Partial<Project>) => {
   await refresh();
 };
 
+const uploadMedia = async (file: File) => {
+  const body = new FormData();
+  body.append('file', file);
+  return $fetch<{ asset: { url?: string; key: string } }>('/api/admin/media/upload', {
+    method: 'POST',
+    body
+  });
+};
+
 const handleUpload = async (event: Event) => {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -297,12 +323,7 @@ const handleUpload = async (event: Event) => {
   errorMessage.value = '';
 
   try {
-    const body = new FormData();
-    body.append('file', file);
-    const result = await $fetch<{ asset: { url?: string; key: string } }>('/api/admin/media/upload', {
-      method: 'POST',
-      body
-    });
+    const result = await uploadMedia(file);
     form.coverImageUrl = result.asset.url || '';
     form.coverImageKey = result.asset.key;
     successMessage.value = t('admin.media.uploaded');
@@ -314,9 +335,38 @@ const handleUpload = async (event: Event) => {
   }
 };
 
+const handleMobileUpload = async (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+
+  if (!file) {
+    return;
+  }
+
+  isUploadingMobile.value = true;
+  errorMessage.value = '';
+
+  try {
+    const result = await uploadMedia(file);
+    form.mobileImageUrl = result.asset.url || '';
+    form.mobileImageKey = result.asset.key;
+    successMessage.value = t('admin.media.uploadedMobile');
+  } catch {
+    errorMessage.value = t('admin.media.uploadError');
+  } finally {
+    isUploadingMobile.value = false;
+    input.value = '';
+  }
+};
+
 const clearCover = () => {
   form.coverImageUrl = '';
   form.coverImageKey = '';
+};
+
+const clearMobile = () => {
+  form.mobileImageUrl = '';
+  form.mobileImageKey = '';
 };
 
 useHead({ title: () => t('admin.nav.projects') });
@@ -410,22 +460,28 @@ useHead({ title: () => t('admin.nav.projects') });
         </NuxtLink>
       </div>
 
+      <p class="admin-page-note mb-6">{{ t('admin.projects.whereUsed') }}</p>
+
       <form class="grid gap-6" @submit.prevent="saveProject">
         <div class="admin-form-grid">
           <label class="admin-field">
             <span>{{ t('admin.fields.titleEn') }}</span>
+            <p class="admin-field-hint">{{ t('admin.hints.projectTitle') }}</p>
             <input v-model="form.title.en" class="admin-input" required :placeholder="t('admin.placeholders.titleEn')">
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.titleFa') }}</span>
+            <p class="admin-field-hint">{{ t('admin.hints.projectTitle') }}</p>
             <input v-model="form.title.fa" class="admin-input" dir="rtl" required :placeholder="t('admin.placeholders.titleFa')">
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.slug') }}</span>
+            <p class="admin-field-hint">{{ t('admin.hints.projectSlug') }}</p>
             <input v-model="form.slug" class="admin-input" required :placeholder="t('admin.placeholders.slug')">
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.year') }}</span>
+            <p class="admin-field-hint">{{ t('admin.hints.projectYear') }}</p>
             <input v-model="form.year" class="admin-input" :placeholder="t('admin.placeholders.year')">
           </label>
         </div>
@@ -433,18 +489,22 @@ useHead({ title: () => t('admin.nav.projects') });
         <div class="admin-form-grid">
           <label class="admin-field">
             <span>{{ t('admin.fields.shortDescriptionEn') }}</span>
+            <p class="admin-field-hint">{{ t('admin.hints.projectShortDescription') }}</p>
             <textarea v-model="form.shortDescription.en" class="admin-textarea" required :placeholder="t('admin.placeholders.shortDescriptionEn')" />
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.shortDescriptionFa') }}</span>
+            <p class="admin-field-hint">{{ t('admin.hints.projectShortDescription') }}</p>
             <textarea v-model="form.shortDescription.fa" class="admin-textarea" dir="rtl" required :placeholder="t('admin.placeholders.shortDescriptionFa')" />
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.fullDescriptionEn') }}</span>
+            <p class="admin-field-hint">{{ t('admin.hints.projectFullDescription') }}</p>
             <textarea v-model="form.fullDescription.en" class="admin-textarea" :placeholder="t('admin.placeholders.fullDescriptionEn')" />
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.fullDescriptionFa') }}</span>
+            <p class="admin-field-hint">{{ t('admin.hints.projectFullDescription') }}</p>
             <textarea v-model="form.fullDescription.fa" class="admin-textarea" dir="rtl" :placeholder="t('admin.placeholders.fullDescriptionFa')" />
           </label>
         </div>
@@ -454,34 +514,42 @@ useHead({ title: () => t('admin.nav.projects') });
           <div class="admin-form-grid mt-4">
             <label class="admin-field">
               <span>{{ t('admin.fields.overviewEn') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectOverview') }}</p>
               <textarea v-model="form.overview.en" class="admin-textarea" :placeholder="t('admin.placeholders.overviewEn')" />
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.overviewFa') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectOverview') }}</p>
               <textarea v-model="form.overview.fa" class="admin-textarea" dir="rtl" :placeholder="t('admin.placeholders.overviewFa')" />
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.challengeEn') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectChallenge') }}</p>
               <textarea v-model="form.challenge.en" class="admin-textarea" :placeholder="t('admin.placeholders.challengeEn')" />
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.challengeFa') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectChallenge') }}</p>
               <textarea v-model="form.challenge.fa" class="admin-textarea" dir="rtl" :placeholder="t('admin.placeholders.challengeFa')" />
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.solutionEn') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectSolution') }}</p>
               <textarea v-model="form.solution.en" class="admin-textarea" :placeholder="t('admin.placeholders.solutionEn')" />
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.solutionFa') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectSolution') }}</p>
               <textarea v-model="form.solution.fa" class="admin-textarea" dir="rtl" :placeholder="t('admin.placeholders.solutionFa')" />
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.keyFeaturesEn') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectKeyFeatures') }}</p>
               <textarea v-model="form.keyFeaturesEn" class="admin-textarea" :placeholder="t('admin.placeholders.keyFeaturesEn')" />
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.keyFeaturesFa') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectKeyFeatures') }}</p>
               <textarea v-model="form.keyFeaturesFa" class="admin-textarea" dir="rtl" :placeholder="t('admin.placeholders.keyFeaturesFa')" />
             </label>
           </div>
@@ -490,6 +558,7 @@ useHead({ title: () => t('admin.nav.projects') });
         <div class="admin-form-grid">
           <label class="admin-field">
             <span>{{ t('admin.fields.category') }}</span>
+            <p class="admin-field-hint">{{ t('admin.hints.projectCategory') }}</p>
             <select v-model="form.categoryId" class="admin-input">
               <option value="">{{ t('admin.states.notSpecified') }}</option>
               <option v-for="category in categories" :key="category.id" :value="category.id || category.slug">
@@ -499,6 +568,7 @@ useHead({ title: () => t('admin.nav.projects') });
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.status') }}</span>
+            <p class="admin-field-hint">{{ t('admin.hints.projectStatus') }}</p>
             <select v-model="form.status" class="admin-input">
               <option v-for="status in ['draft', 'review', 'published', 'archived']" :key="status" :value="status">
                 {{ publishStatusLabel(status) }}
@@ -507,10 +577,12 @@ useHead({ title: () => t('admin.nav.projects') });
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.technologies') }}</span>
+            <p class="admin-field-hint">{{ t('admin.hints.projectTechnologies') }}</p>
             <textarea v-model="form.technologies" class="admin-textarea" :placeholder="t('admin.placeholders.onePerLine')" />
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.services') }}</span>
+            <p class="admin-field-hint">{{ t('admin.hints.projectServices') }}</p>
             <select v-model="form.services" class="admin-input min-h-32" multiple>
               <option v-for="service in services" :key="service.id" :value="service.id || service.slug">
                 {{ localize(service.title) }}
@@ -521,9 +593,11 @@ useHead({ title: () => t('admin.nav.projects') });
 
         <div class="admin-section-box">
           <h3>{{ t('admin.projects.media') }}</h3>
+          <p class="admin-field-hint mt-2">{{ t('admin.hints.projectMediaSplit') }}</p>
           <div class="admin-form-grid mt-4">
             <div class="admin-field md:col-span-2">
               <span>{{ t('admin.media.uploadCover') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectCover') }}</p>
               <input class="admin-input" type="file" accept="image/*,video/mp4,video/webm,application/pdf" :disabled="isUploading" @change="handleUpload">
               <div v-if="coverPreview" class="admin-cover-preview">
                 <img :src="coverPreview" :alt="form.coverAlt.en || form.title.en || 'Cover preview'">
@@ -532,22 +606,58 @@ useHead({ title: () => t('admin.nav.projects') });
             </div>
             <label class="admin-field">
               <span>{{ t('admin.fields.coverImageUrl') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectCover') }}</p>
               <input v-model="form.coverImageUrl" class="admin-input" :placeholder="t('admin.placeholders.coverImageUrl')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.coverImageKey') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectCover') }}</p>
               <input v-model="form.coverImageKey" class="admin-input" :placeholder="t('admin.placeholders.coverImageKey')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.coverAltEn') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectCoverAlt') }}</p>
               <input v-model="form.coverAlt.en" class="admin-input" :placeholder="t('admin.placeholders.coverAltEn')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.coverAltFa') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectCoverAlt') }}</p>
               <input v-model="form.coverAlt.fa" class="admin-input" dir="rtl" :placeholder="t('admin.placeholders.coverAltFa')">
             </label>
+
+            <div class="admin-field md:col-span-2">
+              <span>{{ t('admin.media.uploadMobile') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectMobile') }}</p>
+              <input class="admin-input" type="file" accept="image/*" :disabled="isUploadingMobile" @change="handleMobileUpload">
+              <div v-if="mobilePreview" class="admin-cover-preview admin-cover-preview-mobile">
+                <img :src="mobilePreview" :alt="form.mobileAlt.en || form.title.en || 'Mobile preview'">
+                <button class="admin-action" type="button" @click="clearMobile">{{ t('admin.actions.clearMobile') }}</button>
+              </div>
+            </div>
+            <label class="admin-field">
+              <span>{{ t('admin.fields.mobileImageUrl') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectMobile') }}</p>
+              <input v-model="form.mobileImageUrl" class="admin-input" :placeholder="t('admin.placeholders.mobileImageUrl')">
+            </label>
+            <label class="admin-field">
+              <span>{{ t('admin.fields.mobileImageKey') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectMobile') }}</p>
+              <input v-model="form.mobileImageKey" class="admin-input" :placeholder="t('admin.placeholders.mobileImageKey')">
+            </label>
+            <label class="admin-field">
+              <span>{{ t('admin.fields.mobileAltEn') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectCoverAlt') }}</p>
+              <input v-model="form.mobileAlt.en" class="admin-input" :placeholder="t('admin.placeholders.mobileAltEn')">
+            </label>
+            <label class="admin-field">
+              <span>{{ t('admin.fields.mobileAltFa') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectCoverAlt') }}</p>
+              <input v-model="form.mobileAlt.fa" class="admin-input" dir="rtl" :placeholder="t('admin.placeholders.mobileAltFa')">
+            </label>
+
             <label class="admin-field md:col-span-2">
               <span>{{ t('admin.fields.galleryRefs') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectGallery') }}</p>
               <textarea v-model="form.galleryRefs" class="admin-textarea" :placeholder="t('admin.placeholders.oneMediaPerLine')" />
             </label>
           </div>
@@ -558,18 +668,22 @@ useHead({ title: () => t('admin.nav.projects') });
           <div class="admin-form-grid mt-4">
             <label class="admin-field">
               <span>{{ t('admin.fields.videoUrl') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectLinks') }}</p>
               <input v-model="form.videoUrl" class="admin-input" :placeholder="t('admin.placeholders.videoUrl')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.demoUrl') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectLinks') }}</p>
               <input v-model="form.demoUrl" class="admin-input" :placeholder="t('admin.placeholders.demoUrl')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.projectUrl') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectLinks') }}</p>
               <input v-model="form.projectUrl" class="admin-input" :placeholder="t('admin.placeholders.projectUrl')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.pricingVisibility') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectPricing') }}</p>
               <select v-model="form.pricing.visibility" class="admin-input">
                 <option value="public">{{ t('admin.pricing.public') }}</option>
                 <option value="private">{{ t('admin.pricing.private') }}</option>
@@ -578,43 +692,54 @@ useHead({ title: () => t('admin.nav.projects') });
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.currency') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectPricing') }}</p>
               <input v-model="form.pricing.currency" class="admin-input" :placeholder="t('admin.placeholders.currency')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.priceMin') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectPricing') }}</p>
               <input v-model="form.pricing.min" class="admin-input" type="number" min="0" :placeholder="t('admin.placeholders.priceMin')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.priceMax') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectPricing') }}</p>
               <input v-model="form.pricing.max" class="admin-input" type="number" min="0" :placeholder="t('admin.placeholders.priceMax')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.durationWeeks') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectTimeline') }}</p>
               <input v-model="form.timeline.durationWeeks" class="admin-input" type="number" min="0" :placeholder="t('admin.placeholders.durationWeeks')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.pricingNoteEn') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectPricing') }}</p>
               <input v-model="form.pricing.note.en" class="admin-input" :placeholder="t('admin.placeholders.pricingNoteEn')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.pricingNoteFa') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectPricing') }}</p>
               <input v-model="form.pricing.note.fa" class="admin-input" dir="rtl" :placeholder="t('admin.placeholders.pricingNoteFa')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.timelineNoteEn') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectTimeline') }}</p>
               <input v-model="form.timeline.note.en" class="admin-input" :placeholder="t('admin.placeholders.timelineNoteEn')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.timelineNoteFa') }}</span>
+              <p class="admin-field-hint">{{ t('admin.hints.projectTimeline') }}</p>
               <input v-model="form.timeline.note.fa" class="admin-input" dir="rtl" :placeholder="t('admin.placeholders.timelineNoteFa')">
             </label>
           </div>
         </div>
 
         <div class="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between">
-          <label class="inline-flex items-center gap-3 text-sm font-medium">
-            <input v-model="form.featured" type="checkbox" class="h-4 w-4 accent-primary">
-            <span>{{ t('admin.fields.featured') }}</span>
+          <label class="inline-flex items-start gap-3 text-sm font-medium">
+            <input v-model="form.featured" type="checkbox" class="mt-1 h-4 w-4 accent-primary">
+            <span>
+              {{ t('admin.fields.featured') }}
+              <span class="mt-1 block text-xs font-normal text-muted">{{ t('admin.hints.projectFeatured') }}</span>
+            </span>
           </label>
           <div class="flex flex-wrap gap-2">
             <button class="sazan-button-secondary" type="button" @click="newProject">{{ t('admin.actions.cancel') }}</button>

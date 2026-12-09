@@ -20,12 +20,13 @@ export const screenshotFor = (media: PortfolioMedia | undefined, device: DeviceT
   }
 
   if (device === 'laptop') {
-    return media.desktop;
+    return media.desktop || media.tablet || media.mobile;
   }
 
   if (device === 'tablet') {
-    return media.tablet;
+    return media.tablet || media.desktop || media.mobile;
   }
 
-  return media.mobile;
+  // Phone frames and compact viewports must prefer the dedicated mobile shot.
+  return media.mobile || media.tablet || media.desktop;
 };

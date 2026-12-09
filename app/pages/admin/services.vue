@@ -18,6 +18,7 @@ type ServiceForm = {
 
 const { t } = useI18n();
 const { localize, formatDate, publishStatusLabel, publishStatusClass } = useAdminHelpers();
+const formPanel = ref<HTMLElement | null>(null);
 
 const { data, pending, error, refresh } = await useFetch<{ services: Service[] }>('/api/admin/services');
 const services = computed(() => data.value?.services || []);
@@ -68,18 +69,25 @@ const formToPayload = (source = form) => ({
   status: source.active ? 'published' : 'draft'
 });
 
-const newService = () => {
+const scrollToForm = async () => {
+  await nextTick();
+  formPanel.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
+const newService = async () => {
   selectedId.value = '';
   successMessage.value = '';
   errorMessage.value = '';
   applyForm(blankForm());
+  await scrollToForm();
 };
 
-const editService = (service: Service) => {
+const editService = async (service: Service) => {
   selectedId.value = service.id || '';
   successMessage.value = '';
   errorMessage.value = '';
   applyForm(serviceToForm(service));
+  await scrollToForm();
 };
 
 const saveService = async () => {
@@ -119,7 +127,7 @@ const deleteService = async (service: Service) => {
     await $fetch(`/api/admin/services/${service.id}`, { method: 'DELETE' });
     await refresh();
     if (selectedId.value === service.id) {
-      newService();
+      await newService();
     }
   } catch {
     errorMessage.value = t('admin.states.deleteError');
@@ -142,7 +150,7 @@ useHead({ title: () => t('admin.nav.services') });
 </script>
 
 <template>
-  <div class="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+  <div class="grid gap-6">
     <section class="admin-card overflow-hidden">
       <div class="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -154,7 +162,10 @@ useHead({ title: () => t('admin.nav.services') });
 
       <div v-if="pending" class="admin-empty">{{ t('admin.states.loading') }}</div>
       <div v-else-if="error" class="admin-empty text-primary">{{ t('admin.states.loadError') }}</div>
-      <div v-else-if="!services.length" class="admin-empty">{{ t('admin.states.empty') }}</div>
+      <div v-else-if="!services.length" class="admin-empty">
+        <p>{{ t('admin.states.empty') }}</p>
+        <button class="sazan-button-secondary mt-4" type="button" @click="newService">{{ t('admin.actions.new') }}</button>
+      </div>
       <div v-else class="overflow-x-auto">
         <table class="admin-table">
           <thead>
@@ -169,7 +180,7 @@ useHead({ title: () => t('admin.nav.services') });
           <tbody>
             <tr v-for="service in services" :key="service.id" :class="selectedId === service.id ? 'bg-primary/6' : ''">
               <td>
-                <button class="text-start font-black hover:text-primary" type="button" @click="editService(service)">{{ localize(service.title) }}</button>
+                <button class="text-start font-semibold hover:text-primary" type="button" @click="editService(service)">{{ localize(service.title) }}</button>
                 <p class="mt-1 text-xs text-muted">/{{ service.slug }}</p>
               </td>
               <td>{{ service.icon || '—' }}</td>
@@ -193,60 +204,77 @@ useHead({ title: () => t('admin.nav.services') });
       </div>
     </section>
 
-    <section class="admin-card p-5">
+    <section ref="formPanel" class="admin-card p-5">
       <div class="mb-5 border-b border-border pb-5">
         <h2 class="text-xl font-black">{{ isEditing ? t('admin.services.editTitle') : t('admin.services.newTitle') }}</h2>
         <p class="mt-1 text-sm text-muted">{{ t('admin.services.formHint') }}</p>
       </div>
 
-      <form class="grid gap-5" @submit.prevent="saveService">
+      <p class="admin-page-note mb-6">{{ t('admin.services.whereUsed') }}</p>
+
+      <form class="grid gap-6" @submit.prevent="saveService">
         <div class="admin-form-grid">
           <label class="admin-field">
             <span>{{ t('admin.fields.titleEn') }}</span>
-            <input v-model="form.title.en" class="admin-input" required>
+            <p class="admin-field-hint">{{ t('admin.hints.serviceTitle') }}</p>
+            <input v-model="form.title.en" class="admin-input" required :placeholder="t('admin.placeholders.serviceTitleEn')">
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.titleFa') }}</span>
-            <input v-model="form.title.fa" class="admin-input" dir="rtl" required>
+            <p class="admin-field-hint">{{ t('admin.hints.serviceTitle') }}</p>
+            <input v-model="form.title.fa" class="admin-input" dir="rtl" required :placeholder="t('admin.placeholders.serviceTitleFa')">
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.slug') }}</span>
-            <input v-model="form.slug" class="admin-input" required>
+            <p class="admin-field-hint">{{ t('admin.hints.serviceSlug') }}</p>
+            <input v-model="form.slug" class="admin-input" required :placeholder="t('admin.placeholders.serviceSlug')">
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.icon') }}</span>
-            <input v-model="form.icon" class="admin-input" placeholder="dashboard">
+            <p class="admin-field-hint">{{ t('admin.hints.serviceIcon') }}</p>
+            <input v-model="form.icon" class="admin-input" :placeholder="t('admin.placeholders.serviceIcon')">
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.order') }}</span>
-            <input v-model.number="form.order" class="admin-input" type="number">
+            <p class="admin-field-hint">{{ t('admin.hints.serviceOrder') }}</p>
+            <input v-model.number="form.order" class="admin-input" type="number" :placeholder="t('admin.placeholders.order')">
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.shortDescriptionEn') }}</span>
-            <textarea v-model="form.shortDescription.en" class="admin-textarea" required />
+            <p class="admin-field-hint">{{ t('admin.hints.serviceShortDescription') }}</p>
+            <textarea v-model="form.shortDescription.en" class="admin-textarea" required :placeholder="t('admin.placeholders.serviceShortDescriptionEn')" />
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.shortDescriptionFa') }}</span>
-            <textarea v-model="form.shortDescription.fa" class="admin-textarea" dir="rtl" required />
+            <p class="admin-field-hint">{{ t('admin.hints.serviceShortDescription') }}</p>
+            <textarea v-model="form.shortDescription.fa" class="admin-textarea" dir="rtl" required :placeholder="t('admin.placeholders.serviceShortDescriptionFa')" />
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.descriptionEn') }}</span>
-            <textarea v-model="form.description.en" class="admin-textarea" />
+            <p class="admin-field-hint">{{ t('admin.hints.serviceDescription') }}</p>
+            <textarea v-model="form.description.en" class="admin-textarea" :placeholder="t('admin.placeholders.serviceDescriptionEn')" />
           </label>
           <label class="admin-field">
             <span>{{ t('admin.fields.descriptionFa') }}</span>
-            <textarea v-model="form.description.fa" class="admin-textarea" dir="rtl" />
+            <p class="admin-field-hint">{{ t('admin.hints.serviceDescription') }}</p>
+            <textarea v-model="form.description.fa" class="admin-textarea" dir="rtl" :placeholder="t('admin.placeholders.serviceDescriptionFa')" />
           </label>
         </div>
 
         <div class="grid gap-3 rounded-2xl border border-border bg-background p-4 sm:grid-cols-2">
-          <label class="inline-flex items-center gap-3 text-sm font-bold">
-            <input v-model="form.active" type="checkbox" class="h-4 w-4 accent-primary">
-            <span>{{ t('admin.fields.active') }}</span>
+          <label class="inline-flex items-start gap-3 text-sm font-medium">
+            <input v-model="form.active" type="checkbox" class="mt-1 h-4 w-4 accent-primary">
+            <span>
+              {{ t('admin.fields.active') }}
+              <span class="mt-1 block text-xs font-normal text-muted">{{ t('admin.hints.serviceActive') }}</span>
+            </span>
           </label>
-          <label class="inline-flex items-center gap-3 text-sm font-bold">
-            <input v-model="form.featured" type="checkbox" class="h-4 w-4 accent-primary">
-            <span>{{ t('admin.fields.featured') }}</span>
+          <label class="inline-flex items-start gap-3 text-sm font-medium">
+            <input v-model="form.featured" type="checkbox" class="mt-1 h-4 w-4 accent-primary">
+            <span>
+              {{ t('admin.fields.featured') }}
+              <span class="mt-1 block text-xs font-normal text-muted">{{ t('admin.hints.serviceFeatured') }}</span>
+            </span>
           </label>
         </div>
 

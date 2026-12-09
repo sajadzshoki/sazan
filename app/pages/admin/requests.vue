@@ -7,6 +7,7 @@ definePageMeta({ layout: 'admin' });
 
 const { t } = useI18n();
 const { formatDate, localize, requestStatusLabel, requestStatusClass } = useAdminHelpers();
+const detailPanel = ref<HTMLElement | null>(null);
 
 const { data, pending, error, refresh } = await useFetch<{ requests: ProjectRequest[] }>('/api/admin/requests');
 const requests = computed(() => data.value?.requests || []);
@@ -40,6 +41,12 @@ const labelFor = <T extends string>(options: readonly { value: T; labelKey: stri
 const labelsFor = <T extends string>(options: readonly { value: T; labelKey: string }[], values: readonly T[] = []) => {
   const labels = values.map((value) => labelFor(options, value));
   return labels.length ? labels : ['—'];
+};
+
+const selectRequest = async (request: ProjectRequest) => {
+  selectedId.value = request.id || '';
+  await nextTick();
+  detailPanel.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
 const updateStatus = async (request: ProjectRequest, status: ProjectRequestStatus) => {
@@ -98,7 +105,7 @@ useHead({ title: () => t('admin.nav.requests') });
 </script>
 
 <template>
-  <div class="grid gap-6 xl:grid-cols-[0.88fr_1.12fr]">
+  <div class="grid gap-6">
     <section class="admin-card overflow-hidden">
       <div class="border-b border-border p-5">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -108,6 +115,7 @@ useHead({ title: () => t('admin.nav.requests') });
           </div>
           <button class="sazan-button-secondary" type="button" @click="refresh()">{{ t('admin.actions.refresh') }}</button>
         </div>
+        <p class="admin-page-note mt-4">{{ t('admin.requests.whereUsed') }}</p>
         <div class="mt-4 flex gap-2 overflow-x-auto pb-1">
           <button
             v-for="status in filterOptions"
@@ -141,14 +149,14 @@ useHead({ title: () => t('admin.nav.requests') });
               :key="request.id"
               class="cursor-pointer"
               :class="selectedRequest?.id === request.id ? 'bg-primary/6' : ''"
-              @click="selectedId = request.id || ''"
+              @click="selectRequest(request)"
             >
               <td>
-                <p class="font-black">{{ request.contact.fullName }}</p>
+                <p class="font-semibold">{{ request.contact.fullName }}</p>
                 <p class="mt-1 text-xs text-muted">{{ request.contact.email }}</p>
                 <p v-if="request.similarProject" class="mt-2 flex flex-wrap items-center gap-2">
                   <span class="admin-badge border-primary/35 bg-primary/10 text-primary">{{ t('admin.requests.similarBadge') }}</span>
-                  <span class="text-xs font-bold">{{ localize(request.similarProject.title) }}</span>
+                  <span class="text-xs font-medium">{{ localize(request.similarProject.title) }}</span>
                 </p>
               </td>
               <td><span class="admin-badge" :class="requestStatusClass(request.status)">{{ requestStatusLabel(request.status) }}</span></td>
@@ -160,7 +168,7 @@ useHead({ title: () => t('admin.nav.requests') });
       </div>
     </section>
 
-    <section class="admin-card p-5">
+    <section ref="detailPanel" class="admin-card p-5">
       <div v-if="!selectedRequest" class="admin-empty">{{ t('admin.requests.selectEmpty') }}</div>
       <template v-else>
         <div class="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
@@ -168,6 +176,7 @@ useHead({ title: () => t('admin.nav.requests') });
             <p class="sazan-meta">{{ selectedRequest.id }}</p>
             <h2 class="mt-2 text-2xl font-black tracking-[-0.05em]">{{ selectedRequest.contact.fullName }}</h2>
             <p class="mt-2 text-sm text-muted">{{ selectedRequest.contact.email }}</p>
+            <p class="admin-field-hint mt-3">{{ t('admin.hints.requestDetail') }}</p>
           </div>
           <span class="admin-badge" :class="requestStatusClass(selectedRequest.status)">{{ requestStatusLabel(selectedRequest.status) }}</span>
         </div>
@@ -216,7 +225,7 @@ useHead({ title: () => t('admin.nav.requests') });
             <dt>{{ t('admin.fields.similarProject') }}</dt>
             <dd class="flex flex-wrap items-center gap-2">
               <span class="admin-badge border-primary/35 bg-primary/10 text-primary">{{ t('admin.requests.similarBadge') }}</span>
-              <span class="font-black">{{ localize(selectedRequest.similarProject.title) }}</span>
+              <span class="font-semibold">{{ localize(selectedRequest.similarProject.title) }}</span>
             </dd>
           </div>
           <div class="admin-detail-box">
@@ -228,6 +237,7 @@ useHead({ title: () => t('admin.nav.requests') });
         <div class="mt-5 rounded-2xl border border-border bg-background p-4">
           <label class="admin-field">
             <span>{{ t('admin.fields.status') }}</span>
+            <p class="admin-field-hint">{{ t('admin.hints.requestStatus') }}</p>
             <select class="admin-input" :value="selectedRequest.status" :disabled="isUpdating" @change="onStatusChange(selectedRequest, $event)">
               <option v-for="status in statusOptions" :key="status" :value="status">
                 {{ requestStatusLabel(status) }}

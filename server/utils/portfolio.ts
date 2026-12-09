@@ -60,10 +60,12 @@ const resolveCategory = (categoryId?: string): PortfolioCategoryKey => {
 };
 
 const coverUrl = (project: Project) => project.coverImage?.url || undefined;
+const mobileUrl = (project: Project) => project.mobileImage?.url || coverUrl(project);
 
 export const projectToPortfolioProject = (project: Project): PortfolioProject => {
   const category = resolveCategory(project.categoryId || project.category?.slug);
-  const image = coverUrl(project);
+  const desktop = coverUrl(project);
+  const mobile = mobileUrl(project);
   const overview = project.overview || project.shortDescription;
   const fullDescription = project.fullDescription || project.shortDescription;
 
@@ -71,7 +73,14 @@ export const projectToPortfolioProject = (project: Project): PortfolioProject =>
     id: project.id || project.slug,
     slug: project.slug,
     title: project.title,
-    ...(image ? { media: { desktop: image, tablet: image, mobile: image } } : {}),
+    ...(desktop || mobile
+      ? {
+          media: {
+            ...(desktop ? { desktop, tablet: desktop } : {}),
+            ...(mobile ? { mobile } : desktop ? { mobile: desktop } : {})
+          }
+        }
+      : {}),
     shortDescription: project.shortDescription,
     fullDescription,
     category,

@@ -174,6 +174,12 @@ export const createAdminProject = async (project: Project) => {
     updatedAt: now
   };
 
+  for (const key of ['coverImage', 'mobileImage'] as const) {
+    if ((nextProject as Project & Record<string, unknown>)[key] === null) {
+      delete nextProject[key];
+    }
+  }
+
   if (isMongoConfigured()) {
     const collection = await useProjectsCollection();
     await collection.insertOne(nextProject as OptionalUnlessRequiredId<Project>);
@@ -186,10 +192,25 @@ export const createAdminProject = async (project: Project) => {
 
 export const updateAdminProject = async (id: string, patch: Partial<Project>) => {
   const updatedAt = getNow();
+  const setPatch: Record<string, unknown> = { ...patch, updatedAt };
+  const unset: Record<string, ''> = {};
+
+  for (const key of ['coverImage', 'mobileImage'] as const) {
+    if (setPatch[key] === null) {
+      unset[key] = '';
+      delete setPatch[key];
+    }
+  }
 
   if (isMongoConfigured()) {
     const collection = await useProjectsCollection();
-    await collection.updateOne(byId<Project>(id), { $set: { ...patch, updatedAt } });
+    const updateDoc: { $set: Record<string, unknown>; $unset?: Record<string, ''> } = { $set: setPatch };
+
+    if (Object.keys(unset).length) {
+      updateDoc.$unset = unset;
+    }
+
+    await collection.updateOne(byId<Project>(id), updateDoc);
     return collection.findOne(byId<Project>(id));
   }
 
@@ -208,10 +229,14 @@ export const updateAdminProject = async (id: string, patch: Partial<Project>) =>
 
   const nextProject: Project = {
     ...currentProject,
-    ...patch,
+    ...setPatch,
     id,
     updatedAt
-  };
+  } as Project;
+
+  for (const key of Object.keys(unset) as Array<'coverImage' | 'mobileImage'>) {
+    delete nextProject[key];
+  }
 
   store.projects[index] = nextProject;
 

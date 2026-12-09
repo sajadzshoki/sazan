@@ -197,6 +197,9 @@ export const parseProjectInput = (body: unknown): Project => {
   const coverImageUrl = optionalUrl(body.coverImageUrl);
   const coverImageKey = sanitizeText(body.coverImageKey, 260);
   const coverAlt = optionalLocalized(body.coverAlt, 'Cover alt text') || title;
+  const mobileImageUrl = optionalUrl(body.mobileImageUrl);
+  const mobileImageKey = sanitizeText(body.mobileImageKey, 260);
+  const mobileAlt = optionalLocalized(body.mobileAlt, 'Mobile image alt text') || coverAlt;
   const videoUrl = optionalUrl(body.videoUrl) || sanitizeText(body.videoUrl, 600) || undefined;
   const demoUrl = optionalUrl(body.demoUrl);
   const projectUrl = optionalUrl(body.projectUrl);
@@ -259,6 +262,23 @@ export const parseProjectInput = (body: unknown): Project => {
     if (coverImageUrl) {
       nextProject.coverImage.url = coverImageUrl;
     }
+  } else if ('coverImageUrl' in body || 'coverImageKey' in body) {
+    // Explicit clear from admin form — removed in updateAdminProject via $unset.
+    (nextProject as Project & { coverImage: null }).coverImage = null;
+  }
+
+  if (mobileImageUrl || mobileImageKey) {
+    nextProject.mobileImage = {
+      provider: 'local',
+      key: mobileImageKey || mobileImageUrl || `manual:${slug}:mobile`,
+      alt: mobileAlt
+    };
+
+    if (mobileImageUrl) {
+      nextProject.mobileImage.url = mobileImageUrl;
+    }
+  } else if ('mobileImageUrl' in body || 'mobileImageKey' in body) {
+    (nextProject as Project & { mobileImage: null }).mobileImage = null;
   }
 
   if (galleryRefs.length) {
