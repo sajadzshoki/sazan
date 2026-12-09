@@ -6,10 +6,10 @@ import {
   projectTypeValues,
   timelineValues
 } from '../../app/data/lead';
-import { getPortfolioProjectBySlug } from '../../app/data/projects';
 import { createProjectRequestRecord, updateAdminProjectRequest } from '../utils/admin-data';
 import { sanitizeSlug } from '../utils/admin-input';
 import { notifyProjectRequest } from '../utils/notifications';
+import { getPublishedPortfolioProjectBySlug } from '../utils/portfolio';
 import type {
   LocaleCode,
   PreferredContactMethod,
@@ -126,7 +126,7 @@ export default defineEventHandler(async (event) => {
 
   if (payload.similarProjectSlug !== undefined && payload.similarProjectSlug !== null && payload.similarProjectSlug !== '') {
     const slug = sanitizeSlug(payload.similarProjectSlug);
-    const sourceProject = slug ? getPortfolioProjectBySlug(slug) : undefined;
+    const sourceProject = slug ? await getPublishedPortfolioProjectBySlug(slug) : undefined;
 
     if (!sourceProject || sourceProject.status !== 'published') {
       issues.push({ field: 'similarProjectSlug', code: 'invalidOption' });

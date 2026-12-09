@@ -80,6 +80,7 @@ export const isPortfolioFilterKey = (value: unknown): value is PortfolioFilterKe
   return typeof value === 'string' && portfolioFilters.includes(value as PortfolioFilterKey);
 };
 
+/* MOCK PORTFOLIO DATA (disabled — public catalog is admin/Mongo only)
 const text = (en: string, fa: string): LocalizedString => ({ en, fa });
 
 const shot = (url: string): PortfolioMedia => ({
@@ -593,13 +594,23 @@ export const portfolioProjects = [
     layout: 'landscape'
   }
 ] satisfies readonly PortfolioProject[];
+*/
 
-export const getPortfolioProjectBySlug = (slug: string) => {
-  return portfolioProjects.find((project) => project.slug === slug);
+export const portfolioProjects: readonly PortfolioProject[] = [];
+
+export const getPortfolioProjectBySlug = (
+  slug: string,
+  pool: readonly PortfolioProject[] = portfolioProjects
+) => {
+  return pool.find((project) => project.slug === slug);
 };
 
-export const getRelatedPortfolioProjects = (project: PortfolioProject, limit = 3) => {
-  const scoredProjects = portfolioProjects
+export const getRelatedPortfolioProjects = (
+  project: PortfolioProject,
+  limit = 3,
+  pool: readonly PortfolioProject[] = portfolioProjects
+) => {
+  const scoredProjects = pool
     .filter((candidate) => candidate.slug !== project.slug && candidate.status === 'published')
     .map((candidate) => {
       const serviceOverlap = candidate.services.filter((service) => project.services.includes(service)).length;

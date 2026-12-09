@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { PortfolioProject } from '~/data/projects';
 import { screenshotFor } from '~/utils/presentation';
 
 const route = useRoute();
@@ -6,20 +7,24 @@ const localePath = useLocalePath();
 const { t, locale } = useI18n();
 const config = useRuntimeConfig();
 const { formatDigits } = useLocaleDigits();
-const { getProjectBySlug, getRelatedProjects, projects } = usePortfolio();
+const { getProjectBySlug, getRelatedProjects, projects, localizeProject } = usePortfolio();
 
 const routeSlug = Array.isArray(route.params.slug) ? route.params.slug[0] : route.params.slug;
 const slug = String(routeSlug || '');
-const initialProject = getProjectBySlug(slug);
 
-if (!initialProject) {
+const { data: projectRecord } = await useAsyncData(
+  `public-project-${slug}`,
+  () => $fetch<PortfolioProject>(`/api/projects/${slug}`).catch(() => null)
+);
+
+if (!projectRecord.value) {
   throw createError({
     statusCode: 404,
     statusMessage: 'Project not found'
   });
 }
 
-const project = computed(() => getProjectBySlug(slug) || initialProject);
+const project = computed(() => getProjectBySlug(slug) || localizeProject(projectRecord.value!));
 const categoryLabel = computed(() => t(`portfolio.categories.${project.value.category}`));
 const relatedProjects = computed(() => getRelatedProjects(project.value.raw, 3));
 const nextProject = computed(() => {

@@ -1,4 +1,4 @@
-import { portfolioProjects } from '../../app/data/projects';
+import { listPublishedPortfolioProjects } from '../utils/portfolio';
 
 const locales = ['fa', 'en'] as const;
 const staticRoutes = ['/', '/projects', '/services', '/about', '/contact', '/start-a-project'] as const;
@@ -40,13 +40,12 @@ const createUrlEntry = (siteUrl: string, path: string, priority: string) => {
   ].join('\n');
 };
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   setHeader(event, 'content-type', 'application/xml; charset=utf-8');
 
   const siteUrl = getPublicSiteUrl();
-  const publicProjectRoutes = portfolioProjects
-    .filter((project) => project.status === 'published')
-    .map((project) => `/projects/${project.slug}`);
+  const publishedProjects = await listPublishedPortfolioProjects();
+  const publicProjectRoutes = publishedProjects.map((project) => `/projects/${project.slug}`);
   const allRoutes = [
     ...staticRoutes,
     ...publicProjectRoutes

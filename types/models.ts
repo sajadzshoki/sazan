@@ -69,6 +69,10 @@ export interface Project extends TimestampedEntity {
   slug: string;
   shortDescription: LocalizedString;
   fullDescription?: LocalizedString;
+  overview?: LocalizedString;
+  challenge?: LocalizedString;
+  solution?: LocalizedString;
+  keyFeatures?: LocalizedString[];
   categoryId?: string;
   category?: Category;
   services?: string[];

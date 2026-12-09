@@ -185,10 +185,15 @@ export const parseProjectInput = (body: unknown): Project => {
   const title = localized(body.title, 'Project title');
   const shortDescription = localized(body.shortDescription, 'Project short description');
   const fullDescription = optionalLocalized(body.fullDescription, 'Project full description');
+  const overview = optionalLocalized(body.overview, 'Project overview');
+  const challenge = optionalLocalized(body.challenge, 'Project challenge');
+  const solution = optionalLocalized(body.solution, 'Project solution');
   const categoryId = sanitizeText(body.categoryId, 140) || undefined;
   const services = stringArray(body.services);
   const technologies = stringArray(body.technologies);
   const galleryRefs = stringArray(body.galleryRefs, 12);
+  const keyFeaturesEn = stringArray(body.keyFeaturesEn, 12);
+  const keyFeaturesFa = stringArray(body.keyFeaturesFa, 12);
   const coverImageUrl = optionalUrl(body.coverImageUrl);
   const coverImageKey = sanitizeText(body.coverImageKey, 260);
   const coverAlt = optionalLocalized(body.coverAlt, 'Cover alt text') || title;
@@ -197,10 +202,11 @@ export const parseProjectInput = (body: unknown): Project => {
   const projectUrl = optionalUrl(body.projectUrl);
   const projectPricing = pricing(body.pricing);
   const projectTimeline = timeline(body.timeline);
-
-  if (!technologies.length) {
-    technologies.push('Nuxt');
-  }
+  const keyFeatureCount = Math.max(keyFeaturesEn.length, keyFeaturesFa.length);
+  const keyFeatures = Array.from({ length: keyFeatureCount }, (_, index) => ({
+    en: keyFeaturesEn[index] || keyFeaturesFa[index] || '',
+    fa: keyFeaturesFa[index] || keyFeaturesEn[index] || ''
+  })).filter((feature) => feature.en || feature.fa);
 
   const nextProject: Project = {
     title,
@@ -221,6 +227,22 @@ export const parseProjectInput = (body: unknown): Project => {
 
   if (fullDescription) {
     nextProject.fullDescription = fullDescription;
+  }
+
+  if (overview) {
+    nextProject.overview = overview;
+  }
+
+  if (challenge) {
+    nextProject.challenge = challenge;
+  }
+
+  if (solution) {
+    nextProject.solution = solution;
+  }
+
+  if (keyFeatures.length) {
+    nextProject.keyFeatures = keyFeatures;
   }
 
   if (categoryId) {

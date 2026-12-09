@@ -3,7 +3,6 @@ import {
   getRelatedPortfolioProjects,
   portfolioCategories,
   portfolioFilters,
-  portfolioProjects,
   type PortfolioCategoryKey,
   type PortfolioFilterKey,
   type PortfolioGalleryItem,
@@ -93,7 +92,18 @@ const localizeTimeline = (timeline: ProjectTimeline | undefined, locale: LocaleC
 export const usePortfolio = () => {
   const { locale, t } = useI18n();
 
+  const { data: rawProjects, pending, error, refresh } = useAsyncData(
+    'public-portfolio-projects',
+    () => $fetch<PortfolioProject[]>('/api/projects'),
+    {
+      default: () => [],
+      server: true,
+      lazy: false
+    }
+  );
+
   const activeLocale = computed(() => getLocaleCode(locale.value));
+  const sourceProjects = computed(() => rawProjects.value || []);
 
   const localizeProject = (project: PortfolioProject): LocalizedPortfolioProject => {
     const localeCode = activeLocale.value;
@@ -130,7 +140,7 @@ export const usePortfolio = () => {
     };
   };
 
-  const projects = computed(() => portfolioProjects
+  const projects = computed(() => sourceProjects.value
     .filter((project) => project.status === 'published')
     .map((project) => localizeProject(project)));
 
@@ -141,13 +151,13 @@ export const usePortfolio = () => {
   };
 
   const getProjectBySlug = (slug: string) => {
-    const project = getPortfolioProjectBySlug(slug);
+    const project = getPortfolioProjectBySlug(slug, sourceProjects.value);
 
     return project ? localizeProject(project) : undefined;
   };
 
   const getRelatedProjects = (project: PortfolioProject, limit = 3) => {
-    return getRelatedPortfolioProjects(project, limit).map((relatedProject) => localizeProject(relatedProject));
+    return getRelatedPortfolioProjects(project, limit, sourceProjects.value).map((relatedProject) => localizeProject(relatedProject));
   };
 
   return {
@@ -155,6 +165,9 @@ export const usePortfolio = () => {
     filters: portfolioFilters,
     projects,
     featuredProjects,
+    pending,
+    error,
+    refresh,
     getCategoryLabel,
     getProjectBySlug,
     getRelatedProjects,

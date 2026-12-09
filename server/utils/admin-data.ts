@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Filter, OptionalUnlessRequiredId } from 'mongodb';
-import { portfolioCategories, portfolioProjects, type PortfolioProject } from '../../app/data/projects';
+import { portfolioCategories } from '../../app/data/projects';
 import { services as homeServices } from '../../app/data/home';
 import {
   useCategoriesCollection,
@@ -92,41 +92,6 @@ const createDefaultSiteSettings = (): SiteSettings => {
   };
 };
 
-const portfolioProjectToProject = (project: PortfolioProject, index: number): Project => {
-  const now = getNow();
-
-  return {
-    id: project.id,
-    title: { ...project.title },
-    slug: project.slug,
-    shortDescription: { ...project.shortDescription },
-    fullDescription: { ...project.fullDescription },
-    categoryId: project.category,
-    services: [...project.services],
-    technologies: [...project.technologies],
-    coverImage: {
-      provider: 'local',
-      key: `abstract:${project.slug}:cover`,
-      alt: { ...project.title }
-    },
-    gallery: project.gallery.map((item) => ({
-      provider: 'local',
-      key: `abstract:${project.slug}:${item.id}`,
-      alt: { ...item.title }
-    })),
-    ...(project.video ? { videoUrl: `abstract:${project.slug}:video` } : {}),
-    ...(project.demoUrl ? { demoUrl: project.demoUrl } : {}),
-    ...(project.projectUrl ? { projectUrl: project.projectUrl } : {}),
-    ...(project.pricing ? { pricing: clone(project.pricing) } : {}),
-    ...(project.timeline ? { timeline: clone(project.timeline) } : {}),
-    year: project.year,
-    featured: project.featured,
-    status: project.status,
-    createdAt: new Date(now.getTime() - index * 60 * 60 * 1000),
-    updatedAt: now
-  };
-};
-
 const createSeedCategories = (): Category[] => {
   const now = getNow();
 
@@ -164,7 +129,8 @@ const createSeedServices = (): Service[] => {
 const getMemoryStore = () => {
   if (!adminGlobal.__sazanAdminMemoryStore) {
     adminGlobal.__sazanAdminMemoryStore = {
-      projects: portfolioProjects.map((project, index) => portfolioProjectToProject(project, index)),
+      // Public/admin project catalog starts empty; create records in the admin panel.
+      projects: [],
       categories: createSeedCategories(),
       services: createSeedServices(),
       projectRequests: [],

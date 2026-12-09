@@ -415,7 +415,7 @@ watch(stageHovered, (hovered) => {
             </div>
           </div>
 
-          <p class="sr-only" aria-live="polite">
+          <p v-if="current" class="sr-only" aria-live="polite">
             {{ current.title }}. {{ $t('studio.work.count', { current: currentNumber, total: totalNumber }) }}
           </p>
         </div>
