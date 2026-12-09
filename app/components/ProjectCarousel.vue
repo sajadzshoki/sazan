@@ -247,7 +247,8 @@ watch(current, (project) => {
 
     <div
       ref="stageRef"
-      class="relative grid items-center gap-3 md:grid-cols-[minmax(0,0.16fr)_minmax(0,0.68fr)_minmax(0,0.16fr)]"
+      class="stage-grid relative grid items-center gap-3"
+      :class="count > 1 ? 'has-wings' : 'solo'"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
@@ -258,7 +259,7 @@ watch(current, (project) => {
           v-if="previous && count > 1"
           :key="previous.slug"
           type="button"
-          class="wing sazan-focus hidden md:block"
+          class="wing wing-prev sazan-focus hidden md:block"
           :aria-label="t('studio.work.previousNamed', { title: previous.title })"
           @click="go(-1)"
         >
@@ -272,7 +273,7 @@ watch(current, (project) => {
         </button>
       </Transition>
 
-        <div class="min-w-0">
+      <div class="stage-main min-w-0">
         <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
@@ -346,7 +347,7 @@ watch(current, (project) => {
           v-if="next && count > 1"
           :key="next.slug"
           type="button"
-          class="wing sazan-focus hidden md:block"
+          class="wing wing-next sazan-focus hidden md:block"
           :aria-label="t('studio.work.nextNamed', { title: next.title })"
           @click="go(1)"
         >
@@ -422,6 +423,33 @@ watch(current, (project) => {
   width: 100%;
   accent-color: rgb(var(--color-primary));
   cursor: ew-resize;
+}
+
+.stage-grid.solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stage-grid.solo .stage-main {
+  width: min(100%, 52rem);
+  margin-inline: auto;
+}
+
+@media (min-width: 768px) {
+  .stage-grid.has-wings {
+    grid-template-columns: minmax(0, 0.16fr) minmax(0, 0.68fr) minmax(0, 0.16fr);
+  }
+
+  .stage-grid.has-wings .wing-prev {
+    grid-column: 1;
+  }
+
+  .stage-grid.has-wings .stage-main {
+    grid-column: 2;
+  }
+
+  .stage-grid.has-wings .wing-next {
+    grid-column: 3;
+  }
 }
 
 .stage-swap {
