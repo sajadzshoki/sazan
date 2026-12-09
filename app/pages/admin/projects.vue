@@ -673,12 +673,12 @@ useHead({ title: () => t('admin.nav.projects') });
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.demoUrl') }}</span>
-              <p class="admin-field-hint">{{ t('admin.hints.projectLinks') }}</p>
+              <p class="admin-field-hint">{{ t('admin.hints.projectDemoUrl') }}</p>
               <input v-model="form.demoUrl" class="admin-input" :placeholder="t('admin.placeholders.demoUrl')">
             </label>
             <label class="admin-field">
               <span>{{ t('admin.fields.projectUrl') }}</span>
-              <p class="admin-field-hint">{{ t('admin.hints.projectLinks') }}</p>
+              <p class="admin-field-hint">{{ t('admin.hints.projectProjectUrl') }}</p>
               <input v-model="form.projectUrl" class="admin-input" :placeholder="t('admin.placeholders.projectUrl')">
             </label>
             <label class="admin-field">

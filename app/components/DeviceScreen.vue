@@ -20,7 +20,8 @@ const imageFailed = ref(false);
 let frameTimer: ReturnType<typeof setTimeout> | undefined;
 
 const showLive = computed(() => Boolean(props.live && props.liveUrl) && !frameFailed.value);
-const showImage = computed(() => Boolean(props.src) && !frameReady.value && !imageFailed.value);
+// Keep uploaded screenshots visible whenever available — live iframe only covers them once ready.
+const showImage = computed(() => Boolean(props.src) && !imageFailed.value);
 const isDev = import.meta.dev;
 
 const resetFrame = () => {
@@ -87,7 +88,8 @@ onBeforeUnmount(() => {
       v-if="showImage"
       :src="src"
       :alt="alt ?? title ?? ''"
-      class="screen-media"
+      class="screen-media screen-shot"
+      :class="{ 'is-covered': showLive && frameReady }"
       :loading="priority ? 'eager' : 'lazy'"
       :fetchpriority="priority ? 'high' : 'auto'"
       decoding="async"
@@ -103,7 +105,7 @@ onBeforeUnmount(() => {
       sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
       @load="onFrameLoad"
     />
-    <div v-if="!showImage && !showLive" class="screen-fallback" role="img" :aria-label="alt || title || caption">
+    <div v-if="!showImage && !(showLive && frameReady)" class="screen-fallback" role="img" :aria-label="alt || title || caption">
       <div class="screen-fallback-bar" aria-hidden="true">
         <span />
         <span />
@@ -139,6 +141,10 @@ onBeforeUnmount(() => {
   border: 0;
   object-fit: cover;
   object-position: top center;
+}
+
+.screen-shot.is-covered {
+  opacity: 0;
 }
 
 .screen-frame {

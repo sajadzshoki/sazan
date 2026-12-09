@@ -642,7 +642,9 @@ export default {
       projectMobile: 'Phone frame image — home hero phone, compact carousel, and mobile-app cards. Falls back to cover if empty.',
       projectCoverAlt: 'Accessibility text for the cover image.',
       projectGallery: 'Extra images/media on the detail gallery.',
-      projectLinks: 'Optional demo / live / video links on the detail page.',
+      projectLinks: 'Optional links on the detail page.',
+      projectDemoUrl: 'Used first for Live Preview inside the Selected Work device frames (must allow iframe embedding).',
+      projectProjectUrl: 'Public product URL. Also used for Live Preview if Demo URL is empty, and for “Go to project”.',
       projectPricing: 'Shown on detail when visibility is public; otherwise kept private/on-request.',
       projectTimeline: 'Timeline note/duration on the detail page when filled.',
       projectFeatured: 'Featured projects can appear in the home strip.',
@@ -827,7 +829,7 @@ export default {
   studio: {
     hero: {
       eyebrow: 'Digital product studio',
-      title: 'Digital products,\nbuilt to work.',
+      title: 'Whatever you need,\nSazan builds.',
       seoTitle: 'Websites, applications, and business systems',
       lead: 'Websites, applications and business systems — designed and engineered as one product.',
       secondaryCta: 'Explore Work',
@@ -850,7 +852,7 @@ export default {
     },
     intro: {
       eyebrow: 'The studio',
-      title: 'One practice for the screen and the system under it.',
+      title: 'Look and logic, one hand.',
       lead: 'A storefront, a mobile product, an operations panel, an API — we treat them as one build. From the first interface to the release, the decisions stay in the same room.',
       parts: {
         shop: 'Storefront',
@@ -903,7 +905,7 @@ export default {
     },
     stack: {
       eyebrow: 'Engineering',
-      title: 'A stack we can stand behind.',
+      title: 'Tools for the build, not the brochure.',
       lead: 'The tools change with the product. The standard does not: a clear interface, dependable data, and a release we can operate.',
       groups: {
         frontend: 'Frontend',

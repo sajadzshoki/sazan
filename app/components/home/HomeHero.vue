@@ -279,10 +279,6 @@ watch(stageHovered, (hovered) => {
           </p>
 
           <div class="hero-actions motion-fade-up motion-delay-3">
-            <NuxtLink :to="localePath('/start-a-project')" class="sazan-button-primary hero-primary">
-              {{ $t('common.startProject') }}
-              <span class="arrow-icon" aria-hidden="true">→</span>
-            </NuxtLink>
             <NuxtLink :to="localePath('/projects')" class="hero-secondary sazan-focus">
               {{ $t('studio.hero.secondaryCta') }}
               <span class="arrow-icon" aria-hidden="true">→</span>
@@ -445,29 +441,27 @@ watch(stageHovered, (hovered) => {
 .hero-heading {
   position: relative;
   container-type: inline-size;
+  display: grid;
+  gap: 0.85rem;
   margin-top: 0.85rem;
-  padding-top: 2.8rem;
 }
 
 .hero-mark {
-  position: absolute;
+  position: relative;
   z-index: 0;
-  inset-inline-start: 0;
-  top: 0;
   max-width: 100%;
-  overflow: hidden;
   color: rgb(var(--color-foreground) / 0.62);
-  font-size: clamp(1.35rem, 7.4cqi, 1.85rem);
+  font-size: clamp(1.2rem, 5.8cqi, 1.65rem);
   font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
   pointer-events: none;
   user-select: none;
-  white-space: nowrap;
 }
 
 .hero-mark-line {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: baseline;
   max-width: 100%;
   gap: 0.32em;
@@ -484,17 +478,18 @@ watch(stageHovered, (hovered) => {
 
 .hero-mark-brand {
   color: rgb(var(--color-primary));
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
 }
 
 .hero-title {
   position: relative;
   z-index: 1;
   color: rgb(var(--color-foreground));
-  font-size: clamp(2.15rem, 3.2vw, 3.15rem);
+  font-size: clamp(2.05rem, 3.1vw, 3rem);
   font-weight: 800;
-  letter-spacing: -0.048em;
-  line-height: 0.98;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+  text-wrap: balance;
   white-space: pre-line;
 }
 
@@ -818,12 +813,8 @@ watch(stageHovered, (hovered) => {
 }
 
 @media (max-width: 639px) {
-  .hero-primary {
-    width: 100%;
-  }
-
   .hero-title {
-    font-size: clamp(2.05rem, 8.6vw, 2.7rem);
+    font-size: clamp(1.95rem, 8.2vw, 2.55rem);
   }
 }
 
@@ -834,8 +825,17 @@ html[dir='rtl'] .hero-mark {
 }
 
 html[dir='rtl'] .hero-title {
-  font-size: clamp(1.9rem, 2.55vw, 2.8rem);
-  line-height: 1.38;
+  font-size: clamp(1.85rem, 4.2vw, 2.65rem);
+  line-height: 1.45;
+}
+
+html[dir='rtl'] .hero-mark {
+  font-size: clamp(1.15rem, 4.6cqi, 1.45rem);
+  line-height: 1.35;
+}
+
+html[dir='rtl'] .hero-mark-brand {
+  letter-spacing: 0;
 }
 
 html[dir='rtl'] .hero-count,

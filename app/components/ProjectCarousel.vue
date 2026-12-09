@@ -12,7 +12,7 @@ const { isRtl } = useAppDirection();
 const { formatDigits } = useLocaleDigits();
 
 const activeIndex = ref(0);
-const live = ref(true);
+const live = ref(false);
 const device = ref<DeviceType>('laptop');
 const viewportScale = ref(100);
 const stageRef = ref<HTMLElement | null>(null);
@@ -90,8 +90,17 @@ const show = (index: number) => {
 
 const { embeddable } = useFrameEmbed(liveUrl);
 
-watch(embeddable, (value) => {
-  live.value = value;
+// Prefer uploaded screenshots by default. Only auto-enable live when the URL can embed
+// and there is no screenshot for the current device yet.
+watch([embeddable, currentSrc, liveUrl], ([canEmbed, shot]) => {
+  if (!canEmbed || !liveUrl.value) {
+    live.value = false;
+    return;
+  }
+
+  if (!shot) {
+    live.value = true;
+  }
 }, { immediate: true });
 
 const selectDevice = (nextDevice: DeviceType) => {
